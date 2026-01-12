@@ -4,12 +4,8 @@ import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
 import "@mantine/notifications/styles.css";
 
-import {
-  ColorSchemeScript,
-  MantineProvider,
-  mantineHtmlProps,
-} from "@mantine/core";
-import { Notifications } from "@mantine/notifications";
+import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
+import { ServiceProvider } from "@/service/provider";
 
 export const metadata = {
   title: "Rajoet Momen",
@@ -26,11 +22,8 @@ export default function RootLayout({
       <head>
         <ColorSchemeScript />
       </head>
-      <body>
-        <MantineProvider>
-          <Notifications />
-          {children}
-        </MantineProvider>
+      <body suppressHydrationWarning>
+        <ServiceProvider>{children}</ServiceProvider>
       </body>
     </html>
   );

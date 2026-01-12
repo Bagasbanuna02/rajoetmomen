@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { routerPage } from "@/lib/routerPage";
@@ -14,27 +15,58 @@ import {
 import { useForm } from "@mantine/form";
 import { IconLock, IconUser } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
-
+import { signIn, useSession } from "next-auth/react";
+import { notifications } from "@mantine/notifications";
+import { useEffect } from "react";
 export default function SigninComponent() {
+  const { data: session, status } = useSession();
   const router = useRouter();
+
+  // 🔁 Redirect jika sudah login (client-side fallback)
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace(routerPage.dashboardSummary);
+    }
+  }, [status, router]);
 
   const form = useForm({
     initialValues: {
-      username: "",
+      email: "",
       password: "",
     },
     validate: {
-      username: (value) =>
-        value.trim().length < 3 ? "Username minimal 3 karakter" : null,
+      email: (value) =>
+        value.trim().length < 3 ? "Email minimal 3 karakter" : null,
       password: (value) =>
-        value.length < 6 ? "Password minimal 6 karakter" : null,
+        value.length < 3 ? "Password minimal 3 karakter" : null,
     },
   });
 
-  const handleSubmit = (values: typeof form.values) => {
-    console.log("Login data:", values);
-    // Anda bisa tambahkan logika autentikasi di sini (API call, dll.)
+  const handleSubmit = async (values: { email: string; password: string }) => {
+    const result = await signIn("credentials", {
+      redirect: false,
+      email: values.email,
+      password: values.password,
+    });
+
+    if (result?.error) {
+      notifications.show({
+        title: "Login Gagal",
+        message: "Email atau password salah",
+        color: "red",
+      });
+    } else {
+      router.replace(routerPage.dashboardSummary); // redirect manual karena App Router + NextAuth v4
+    }
   };
+
+  if (status === "loading") {
+    return <p>Loading...</p>;
+  }
+
+  if (status === "authenticated") {
+    return null; // atau loading spinner
+  }
 
   return (
     <Box
@@ -54,11 +86,11 @@ export default function SigninComponent() {
 
         <form onSubmit={form.onSubmit(handleSubmit)}>
           <TextInput
-            label="Username"
-            placeholder="Masukkan username"
+            label="Email"
+            placeholder="Masukkan email"
             leftSection={<IconUser size={16} />}
-            key={form.key("username")}
-            {...form.getInputProps("username")}
+            key={form.key("email")}
+            {...form.getInputProps("email")}
             mb="sm"
           />
 
@@ -83,12 +115,7 @@ export default function SigninComponent() {
             </Anchor>
           </Group>
 
-          <Button
-            type="submit"
-            fullWidth
-            mb="md"
-            onClick={() => router.push(routerPage.createInvitation)}
-          >
+          <Button type="submit" fullWidth mb="md" loading={false}>
             Masuk
           </Button>
         </form>

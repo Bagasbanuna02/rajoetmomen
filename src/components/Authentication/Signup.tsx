@@ -1,44 +1,96 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { routerPage } from "@/lib/routerPage";
 import {
-    Anchor,
-    Box,
-    Button,
-    Paper,
-    PasswordInput,
-    Text,
-    TextInput
+  Anchor,
+  Box,
+  Button,
+  Paper,
+  PasswordInput,
+  Text,
+  TextInput,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { notifications } from "@mantine/notifications";
 import { IconAt, IconLock, IconUser } from "@tabler/icons-react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function SignupComponent() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+
+  // 🔁 Redirect jika sudah login (client-side fallback)
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace(routerPage.dashboardSummary);
+    }
+  }, [status, router]);
+
   const form = useForm({
     initialValues: {
-      identifier: "", // bisa email atau username
+      email: "", // bisa email atau username
       password: "",
       confirmPassword: "",
     },
     validate: {
-      identifier: (value) =>
-        value.trim().length === 0
-          ? "Email atau username wajib diisi"
-          : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) &&
-            !/^[a-zA-Z0-9_]{3,20}$/.test(value)
-          ? "Masukkan email yang valid atau username (3–20 karakter, alfanumerik & underscore)"
-          : null,
-      password: (value) =>
-        value.length < 6 ? "Password minimal 6 karakter" : null,
-      confirmPassword: (value, values) =>
-        value !== values.password ? "Password tidak cocok" : null,
+      // email: (value) =>
+      //   value.trim().length === 0
+      //     ? "Email atau username wajib diisi"
+      //     : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) &&
+      //       !/^[a-zA-Z0-9_]{3,20}$/.test(value)
+      //     ? "Masukkan email yang valid atau username (3–20 karakter, alfanumerik & underscore)"
+      //     : null,
+      // password: (value) =>
+      //   value.length < 6 ? "Password minimal 6 karakter" : null,
+      // confirmPassword: (value, values) =>
+      //   value !== values.password ? "Password tidak cocok" : null,
     },
   });
 
-  const handleSubmit = (values: typeof form.values) => {
-    console.log("Registrasi data:", values);
+  const handleSubmit = async (values: typeof form.values) => {
+    // console.log("Registrasi data:", values);
+    try {
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(values),
+      });
+
+      console.log("RES", response);
+
+      if (response.status === 201) {
+        router.replace(routerPage.dashboardSummary);
+
+        notifications.show({
+          message: "Registrasi berhasil",
+          color: "green",
+        });
+
+        return;
+      }
+
+      notifications.show({
+        message: "Gagal registrasi",
+        color: "red",
+      });
+    } catch (error) {
+      console.log("Error Registrasi:", error);
+    }
     // Gantilah dengan API call ke backend Anda
   };
+
+  if (status === "loading") {
+    return <p>Loading...</p>;
+  }
+
+  if (status === "authenticated") {
+    return null; // atau loading spinner
+  }
 
   return (
     <Box
@@ -61,14 +113,14 @@ export default function SignupComponent() {
             label="Email atau Username"
             placeholder="contoh@email.com atau john_doe"
             leftSection={
-              form.values.identifier.includes("@") ? (
+              form.values.email.includes("@") ? (
                 <IconAt size={16} />
               ) : (
                 <IconUser size={16} />
               )
             }
-            key={form.key("identifier")}
-            {...form.getInputProps("identifier")}
+            key={form.key("email")}
+            {...form.getInputProps("email")}
             mb="sm"
           />
 
