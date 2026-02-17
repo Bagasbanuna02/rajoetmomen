@@ -8,8 +8,8 @@ export default withAuth(
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
 
-    console.log("TOKEN", token);
-    console.log("PATH", pathname);
+    // console.log("TOKEN", token);
+    // console.log("PATH", pathname);
 
     // Abaikan route internal (opsional, untuk bersihkan log)
     if (pathname.startsWith("/.well-known")) {

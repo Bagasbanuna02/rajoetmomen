@@ -6,28 +6,177 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+
 }
 
-
 model User {
-  id        String   @id @default(uuid())
-  name      String?   @db.VarChar(100)
-  email     String   @unique @db.VarChar(254)
-  password  String   @db.VarChar(60)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  roleId    String?  @db.VarChar(36)
-  Role      Role?    @relation(fields: [roleId], references: [id], onDelete: SetNull)
-  
+  id          String       @id @default(uuid())
+  name        String?      @db.VarChar(100)
+  email       String       @unique @db.VarChar(254)
+  password    String       @db.VarChar(60)
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  roleId      String?      @db.VarChar(36)
+  Role        Role?        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  invitations Invitation[]
+
   @@index([roleId])
 }
 
 model Role {
   id        String   @id @default(uuid()) // ← diubah ke uuid()
   name      String   @unique @db.VarChar(50)
+  slug      String   @unique @db.VarChar(50)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   users     User[]
 }
+
+// ─── CATEGORY (MASTER DATA) ───────────────────────────────────
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique // "Pernikahan", "Aqiqah", "Ulang Tahun", dll
+  slug        String   @unique // "pernikahan", "aqiqah", "ulang-tahun"
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relasi
+  invitations Invitation[]
+}
+
+// ─── INVITATION (UNDANGAN) ───────────────────────────────────
+model Invitation {
+  id         String @id @default(cuid())
+  userId     String
+  categoryId String
+
+  title     String // "Bagas & Nita"
+  // typeLabel String // "Undangan Pernikahan"
+  // language  String // "id", "en"
+  slug      String   @unique // "nita-bagas"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relasi
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  events    Event[]
+  galleries Gallery[]
+  stories   Story[]
+  quotes    Quote[]
+  rekenings Rekening[]
+  guests    Guest[]
+
+  // Setting sederhana (bisa jadi object JSON jika kompleks)
+  fontHeading     String? @default("Default")
+  fontContent     String? @default("Default")
+  fontSizeH1      Int?    @default(32)
+  fontSizeH2      Int?    @default(28)
+  fontSizeBody    Int?    @default(14)
+  fontSizeCaption Int?    @default(12)
+
+  // Teks undangan
+  openingText     String? @default("Kami mohon do'a & restunya atas pernikahan kami")
+  eventText       String? @default("Kami bermaksud untuk mengundang saudara/(i) dalam acara pernikahan kami pada:")
+  closingText     String? @default("Atas kehadiran saudara/(i) & Do'a restunya, kami ucapkan terimakasih")
+  giftText        String? @default("Doa restu anda merupakan karunia yang sangat berarti bagi kedua mempelai. Namun jika memberi adalah ungkapan tanda kasih anda, anda dapat menggunakan fitur berikut")
+  addressGiftText String? @default("Anda juga dapat mengirimkan melalui alamat berikut")
+  listGiftText    String? @default("Kami telah menyiapkan daftar hadiah sebagai referensi bagi yang ingin berbagi kebahagiaan. Kehadiran Anda adalah hadiah terindah bagi kami")
+
+  // WhatsApp
+  whatsappFormat String? @default("Kepada {{gelar}} {{guest_name}},\nKami mengundang saudara/(i) untuk menghadiri acara pernikahan kami\n*{{bride1_name}} & {{bride2_name}}*\n\nPesan ini merupakan undangan resmi dari kami. Silahkan kunjungi link berikut untuk membuka undangan anda:\n{{guest_link}}\n\nAtas kehadiran & doa restu dari saudara, kami ucapkan terimakasih.")
+
+  // Lain-lain
+  autoScroll      Boolean @default(false)
+  healthProtocol  Boolean @default(false)
+  additionalInfo  String?
+  hormatKami      String? @default("Bagas & Nita")
+  turutMengundang String?
+
+  // Gambar cover
+  coverImage1 String? // URL
+  coverImage2 String? // URL
+}
+
+// ─── EVENT (JADWAL ACARA) ─────────────────────────────────────
+model Event {
+  id           String   @id @default(cuid())
+  invitationId String
+  name         String
+  venue        String
+  address      String
+  date         DateTime
+  startTime    String // "09:00"
+  endTime      String? // "10:30"
+  timezone     String // "WIB"
+  mapLink      String?
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// ─── GALLERY (GAMBAR) ─────────────────────────────────────────
+model Gallery {
+  id           String @id @default(cuid())
+  invitationId String
+  imageUrl     String // URL gambar
+  ratio        String // "1:1", "3:4", "9:16", "Free"
+  order        Int    @default(0)
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// ─── STORY (KISAH CINTA) ──────────────────────────────────────
+model Story {
+  id           String  @id @default(cuid())
+  invitationId String
+  title        String
+  story        String
+  imageUrl     String? // URL
+  order        Int     @default(0)
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// ─── QUOTE ────────────────────────────────────────────────────
+model Quote {
+  id           String  @id @default(cuid())
+  invitationId String
+  text         String
+  author       String?
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// ─── REKENING (KADO CASHLESS) ─────────────────────────────────
+model Rekening {
+  id            String  @id @default(cuid())
+  invitationId  String
+  bank          String // "BCA", "Aladin", dll
+  accountName   String
+  accountNumber String
+  qrCodeUrl     String? // URL QR
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// ─── GUEST (TAMU) ─────────────────────────────────────────────
+model Guest {
+  id           String  @id @default(cuid())
+  invitationId String
+  name         String // "Lukman & Keluarga"
+  maxPeople    Int     @default(2)
+  status       String  @default("pending") // "pending", "attending", "declined"
+  note         String?
+
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// ─── SETTING (Jika ingin disimpan terpisah) ───────────────────
+// Opsional: jika setting terlalu kompleks, bisa dipisah
+// Tapi saat ini sudah di-embed di Invitation

@@ -1,30 +1,45 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import {
+  apiCreatedInvitation,
+  apiGetCategories,
+} from "@/lib/fecthingAPI/fetch-setup";
 import { routerPage } from "@/lib/routerPage";
 import {
-    Alert,
-    Anchor,
-    Box,
-    Button,
-    Group,
-    Paper,
-    SimpleGrid,
-    Stack,
-    Text,
-    TextInput,
+  Alert,
+  Anchor,
+  Box,
+  Button,
+  Group,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function CreateInvitationComponent() {
+  const { data: session, status } = useSession();
   const router = useRouter();
+  const [category, setCategory] = useState<any[] | null>(null);
+
+  useEffect(() => {
+    apiGetCategories().then((res) => {
+      setCategory(res);
+    });
+  }, []);
 
   const form = useForm({
     initialValues: {
       title: "",
       slug: "",
-      language: "id",
+      categoryId: "1",
     },
     // validate: {
     //   title: (value) => (value.length < 3 ? "Judul minimal 3 karakter" : null),
@@ -36,6 +51,35 @@ export default function CreateInvitationComponent() {
     //   },
     // },
   });
+
+  const handleSubmit = async (values: typeof form.values) => {
+    try {
+      if (!session?.user?.id) {
+        router.push("/auth/signin");
+        return;
+      }
+
+      const response = await apiCreatedInvitation({
+        data: {
+          ...values,
+          userId: session.user.id,
+        },
+      });
+
+      if (response.success) {
+        router.back()
+        console.log("Save and continue clicked");
+      }
+
+      if (!response.success) {
+        console.log("Failed to create invitation");
+      }
+
+      console.log("response", response);
+    } catch (error) {
+      console.log("error", error);
+    }
+  };
 
   const [linkStatus, setLinkStatus] = useState<
     "available" | "unavailable" | "checking" | null
@@ -71,8 +115,9 @@ export default function CreateInvitationComponent() {
           </Box>
 
           <form
-            onSubmit={() => {
-              console.log("form submitted");
+            onSubmit={(e) => {
+              e.preventDefault();
+              console.log("form submitted", form.values);
             }}
           >
             <Stack gap="lg">
@@ -84,6 +129,23 @@ export default function CreateInvitationComponent() {
                 styles={{
                   label: { color: "black", fontWeight: 500 },
                 }}
+              />
+
+              <Select
+                label="Kategori"
+                placeholder="Pilih Kategori"
+                data={category?.map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                }))}
+                styles={{
+                  label: { color: "black", fontWeight: 500 },
+                }}
+                onChange={(value: any) => {
+                  console.log("VAL:", value);
+                  form.setFieldValue("categoryId", value);
+                }}
+                clearable
               />
 
               <Box>
@@ -195,8 +257,7 @@ export default function CreateInvitationComponent() {
                 style={{ backgroundColor: "#e64980" }}
                 size="md"
                 onClick={() => {
-                  router.push(routerPage.dashboardSummary);
-                  console.log("Save and continue clicked");
+                  handleSubmit(form.values);
                 }}
               >
                 Simpan dan Lanjutkan

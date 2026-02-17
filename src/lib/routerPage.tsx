@@ -1,4 +1,8 @@
 export const routerPage = {
+  // Public
+  invitationPage: ({ slug }: { slug: string }) => `/${slug}`,
+
+  // Auth
   homepage: "/",
   signin: "/auth/signin",
   signup: "/auth/signup",
